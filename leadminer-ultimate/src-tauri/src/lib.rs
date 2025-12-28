@@ -132,6 +132,34 @@ async fn delete_lead(id: i64, state: State<'_, AppState>) -> Result<(), String> 
     }
 }
 
+/// Update an existing lead
+#[tauri::command]
+async fn update_lead(lead: EnrichedLead, state: State<'_, AppState>) -> Result<(), String> {
+    let db = state.database.lock().await;
+    if let Some(ref database) = *db {
+        database.update_lead(&lead).await
+    } else {
+        Err("Database not initialized".to_string())
+    }
+}
+
+/// Update only the status of a lead
+#[tauri::command]
+async fn update_lead_status(id: i64, status: String, state: State<'_, AppState>) -> Result<(), String> {
+    let db = state.database.lock().await;
+    if let Some(ref database) = *db {
+        let mut leads = database.get_all_leads().await?;
+        if let Some(mut lead) = leads.into_iter().find(|l| l.id == id) {
+            lead.status = status;
+            database.update_lead(&lead).await
+        } else {
+            Err("Lead not found".to_string())
+        }
+    } else {
+        Err("Database not initialized".to_string())
+    }
+}
+
 /// Export leads to CSV
 #[tauri::command]
 async fn export_leads_csv(
@@ -210,6 +238,12 @@ async fn analyze_lead(
     }
 
     Ok(enriched)
+}
+
+/// Extract business links from a search result page
+#[tauri::command]
+async fn extract_links(url: String, state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    state.scraper.extract_links_from_page(&url).await
 }
 
 /// Analyze multiple leads in parallel
@@ -381,11 +415,14 @@ pub fn run() {
             get_leads,
             get_leads_by_city,
             delete_lead,
+            update_lead,
+            update_lead_status,
             export_leads_csv,
             get_lead_count,
             // Lead Analysis
             analyze_lead,
             analyze_leads_batch,
+            extract_links,
             add_manual_lead,
         ])
         .run(tauri::generate_context!())

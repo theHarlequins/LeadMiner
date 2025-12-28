@@ -1,20 +1,37 @@
 // LeadCard.tsx - Neumorphic Lead Display Card
 // Shows lead details with price badge, vibe, and action buttons
 
+import { useState } from 'react';
+import { invoke } from '@tauri-apps/api/core';
 import { EnrichedLead, getPriceSegmentClass } from '../types';
 
 interface LeadCardProps {
     lead: EnrichedLead;
     onDelete?: (id: number) => void;
+    onUpdate?: (lead: EnrichedLead) => void;
 }
 
-export function LeadCard({ lead, onDelete }: LeadCardProps) {
+export function LeadCard({ lead, onDelete, onUpdate }: LeadCardProps) {
+    const [currentStatus, setCurrentStatus] = useState(lead.status);
+
     const copyToClipboard = (text: string) => {
         navigator.clipboard.writeText(text);
     };
 
     const openUrl = (url: string) => {
         window.open(url, '_blank');
+    };
+
+    const handleStatusChange = async (newStatus: string) => {
+        setCurrentStatus(newStatus);
+        try {
+            await invoke('update_lead_status', { id: lead.id, status: newStatus });
+            if (onUpdate) {
+                onUpdate({ ...lead, status: newStatus });
+            }
+        } catch (err) {
+            console.error('Failed to update status:', err);
+        }
     };
 
     return (
@@ -28,6 +45,22 @@ export function LeadCard({ lead, onDelete }: LeadCardProps) {
                 <span className={getPriceSegmentClass(lead.price_segment)}>
                     {lead.price_segment}
                 </span>
+            </div>
+
+            {/* CRM Status Dropdown */}
+            <div className="mb-4">
+                <select
+                    value={currentStatus}
+                    onChange={(e) => handleStatusChange(e.target.value)}
+                    className="neu-input text-xs py-1.5 h-auto bg-neu-light border-none cursor-pointer"
+                >
+                    <option value="New">🏷️ New</option>
+                    <option value="Cold Call">📞 Cold Call</option>
+                    <option value="Contacted">💬 Contacted</option>
+                    <option value="Interested">⭐ Interested</option>
+                    <option value="Not Interested">🚫 Not Interested</option>
+                    <option value="Sold">💰 Sold</option>
+                </select>
             </div>
 
             {/* Vibe Description */}
@@ -145,7 +178,7 @@ export function LeadCard({ lead, onDelete }: LeadCardProps) {
             <div className="flex justify-between items-center mt-4 pt-4 border-t border-neu-light">
                 <div className="flex items-center gap-2">
                     <span className={`w-2 h-2 rounded-full ${lead.risk_factor === 'Low' ? 'bg-green-400' :
-                            lead.risk_factor === 'High' ? 'bg-red-400' : 'bg-yellow-400'
+                        lead.risk_factor === 'High' ? 'bg-red-400' : 'bg-yellow-400'
                         }`} />
                     <span className="text-xs text-gray-500">
                         Risk: {lead.risk_factor}

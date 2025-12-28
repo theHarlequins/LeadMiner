@@ -55,6 +55,8 @@ pub struct EnrichedLead {
     pub owner_name: Option<String>,
     /// "Low" (Active site) / "High" (Abandoned/broken site)
     pub risk_factor: String,
+    /// CRM status: "New", "Contacted", "Interested", "Not Interested", "Sold"
+    pub status: String,
     /// True if AI failed to parse the response
     pub ai_failed: bool,
     /// ISO timestamp of creation
@@ -81,6 +83,7 @@ impl Default for EnrichedLead {
             vibe_description: String::new(),
             owner_name: None,
             risk_factor: "Unknown".to_string(),
+            status: "New".to_string(),
             ai_failed: false,
             created_at: chrono::Utc::now().to_rfc3339(),
         }
@@ -108,6 +111,7 @@ pub struct LeadRow {
     pub vibe_description: String,
     pub owner_name: Option<String>,
     pub risk_factor: String,
+    pub status: String,
     pub ai_failed: bool,
     pub created_at: String,
 }
@@ -132,6 +136,7 @@ impl From<EnrichedLead> for LeadRow {
             vibe_description: lead.vibe_description,
             owner_name: lead.owner_name,
             risk_factor: lead.risk_factor,
+            status: lead.status,
             ai_failed: lead.ai_failed,
             created_at: lead.created_at,
         }
@@ -158,6 +163,7 @@ impl From<LeadRow> for EnrichedLead {
             vibe_description: row.vibe_description,
             owner_name: row.owner_name,
             risk_factor: row.risk_factor,
+            status: row.status,
             ai_failed: row.ai_failed,
             created_at: row.created_at,
         }

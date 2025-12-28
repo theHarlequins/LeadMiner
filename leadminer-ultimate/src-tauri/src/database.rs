@@ -56,6 +56,7 @@ impl Database {
                 vibe_description TEXT NOT NULL DEFAULT '',
                 owner_name TEXT,
                 risk_factor TEXT NOT NULL DEFAULT 'Unknown',
+                status TEXT NOT NULL DEFAULT 'New',
                 ai_failed INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL
             )
@@ -93,8 +94,8 @@ impl Database {
                 name, address, city, phones, emails,
                 website_url, instagram_url, facebook_url, tiktok_url,
                 business_type, price_segment, main_categories, sells_winter_shoes,
-                vibe_description, owner_name, risk_factor, ai_failed, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                vibe_description, owner_name, risk_factor, status, ai_failed, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             "#,
         )
         .bind(&row.name)
@@ -113,6 +114,7 @@ impl Database {
         .bind(&row.vibe_description)
         .bind(&row.owner_name)
         .bind(&row.risk_factor)
+        .bind(&row.status)
         .bind(row.ai_failed)
         .bind(&row.created_at)
         .execute(&self.pool)
@@ -132,7 +134,7 @@ impl Database {
                 name = ?, address = ?, city = ?, phones = ?, emails = ?,
                 website_url = ?, instagram_url = ?, facebook_url = ?, tiktok_url = ?,
                 business_type = ?, price_segment = ?, main_categories = ?, sells_winter_shoes = ?,
-                vibe_description = ?, owner_name = ?, risk_factor = ?, ai_failed = ?
+                vibe_description = ?, owner_name = ?, risk_factor = ?, status = ?, ai_failed = ?
             WHERE id = ?
             "#,
         )
@@ -152,6 +154,7 @@ impl Database {
         .bind(&row.vibe_description)
         .bind(&row.owner_name)
         .bind(&row.risk_factor)
+        .bind(&row.status)
         .bind(row.ai_failed)
         .bind(row.id)
         .execute(&self.pool)
@@ -209,7 +212,7 @@ impl Database {
             "id", "name", "address", "city", "phones", "emails",
             "website_url", "instagram_url", "facebook_url", "tiktok_url",
             "business_type", "price_segment", "main_categories", "sells_winter_shoes",
-            "vibe_description", "owner_name", "risk_factor", "ai_failed", "created_at",
+            "vibe_description", "owner_name", "risk_factor", "status", "ai_failed", "created_at",
         ])
         .map_err(|e| format!("Failed to write CSV header: {}", e))?;
 
@@ -233,6 +236,7 @@ impl Database {
                 lead.vibe_description,
                 lead.owner_name.unwrap_or_default(),
                 lead.risk_factor,
+                lead.status,
                 lead.ai_failed.to_string(),
                 lead.created_at,
             ])

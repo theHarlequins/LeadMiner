@@ -248,6 +248,7 @@ impl AiEngine {
             vibe_description: ai_data.vibe_description.unwrap_or_default(),
             owner_name: ai_data.owner_name,
             risk_factor: ai_data.risk_factor.unwrap_or_else(|| "Unknown".to_string()),
+            status: "New".to_string(),
             ai_failed: false,
             created_at: chrono::Utc::now().to_rfc3339(),
         })

@@ -7,6 +7,7 @@
 use reqwest::Client;
 use std::time::Duration;
 
+use scraper::{Html, Selector};
 use crate::ai_engine::strip_html_to_text;
 use crate::models::RawLead;
 
@@ -30,8 +31,8 @@ impl Scraper {
         Self { client }
     }
 
-    /// Fetch website content and convert to plain text
-    pub async fn fetch_website_text(&self, url: &str) -> Result<String, String> {
+    /// Fetch raw HTML from a URL
+    pub async fn fetch_html(&self, url: &str) -> Result<String, String> {
         let response = self
             .client
             .get(url)
@@ -43,11 +44,15 @@ impl Scraper {
             return Err(format!("HTTP {} for {}", response.status(), url));
         }
 
-        let html = response
+        response
             .text()
             .await
-            .map_err(|e| format!("Failed to read response: {}", e))?;
+            .map_err(|e| format!("Failed to read response: {}", e))
+    }
 
+    /// Fetch website content and convert to plain text
+    pub async fn fetch_website_text(&self, url: &str) -> Result<String, String> {
+        let html = self.fetch_html(url).await?;
         Ok(strip_html_to_text(&html))
     }
 
@@ -59,6 +64,34 @@ impl Scraper {
             .await
             .map(|r| r.status().is_success())
             .unwrap_or(false)
+    }
+
+    /// Extract potential business links from a search result page
+    pub async fn extract_links_from_page(&self, url: &str) -> Result<Vec<String>, String> {
+        let html = self.fetch_html(url).await?; // Use raw HTML, not stripped text
+        let document = Html::parse_document(&html);
+        
+        // Selectors for common business link patterns in search results
+        let selector = Selector::parse("a[href]").unwrap();
+        let mut links = Vec::new();
+
+        for link in document.select(&selector) {
+            if let Some(href) = link.value().attr("href") {
+                // Ignore Google-specific links, internal links, etc.
+                if href.contains("google.com") || href.contains("bing.com") || href.contains("facebook.com") || href.contains("instagram.com") || href.contains("apple.com") || href.contains("microsoft.com") {
+                   continue;
+                }
+                if href.starts_with("http") && !href.contains("search?q=") {
+                    links.push(href.to_string());
+                }
+            }
+        }
+
+        // De-duplicate
+        links.sort();
+        links.dedup();
+        
+        Ok(links)
     }
 }
 

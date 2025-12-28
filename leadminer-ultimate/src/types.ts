@@ -19,6 +19,7 @@ export interface EnrichedLead {
     vibe_description: string;
     owner_name: string | null;
     risk_factor: string;
+    status: string;
     ai_failed: boolean;
     created_at: string;
 }

@@ -7,51 +7,70 @@ import { EnrichedLead } from '../types';
 
 export function MiningPanel() {
     const [city, setCity] = useState('');
-    const [websiteUrl, setWebsiteUrl] = useState('');
-    const [businessName, setBusinessName] = useState('');
-    const [address, setAddress] = useState('');
-
+    const [bulkUrls, setBulkUrls] = useState('');
+    const [discoveryUrl, setDiscoveryUrl] = useState('');
     const [isAnalyzing, setIsAnalyzing] = useState(false);
+    const [activeTab, setActiveTab] = useState<'bulk' | 'discovery'>('bulk');
     const [logs, setLogs] = useState<string[]>([]);
     const [results, setResults] = useState<EnrichedLead[]>([]);
 
     const addLog = (message: string) => {
         const timestamp = new Date().toLocaleTimeString();
-        setLogs(prev => [...prev.slice(-50), `[${timestamp}] ${message}`]);
+        setLogs(prev => [...prev.slice(-100), `[${timestamp}] ${message}`]);
     };
 
-    const analyzeUrl = async () => {
-        if (!websiteUrl || !businessName) {
-            addLog('❌ Please enter business name and website URL');
+    const processBulk = async () => {
+        const urls = bulkUrls.split('\n').map(u => u.trim()).filter(u => u.length > 0);
+        if (urls.length === 0) {
+            addLog('❌ No URLs provided for analysis');
             return;
         }
 
         setIsAnalyzing(true);
-        addLog(`🔍 Analyzing: ${businessName}`);
-        addLog(`🌐 Fetching: ${websiteUrl}`);
+        addLog(`🚀 Starting bulk analysis of ${urls.length} URLs...`);
+
+        // We'll process them strictly one by one or in small batches to avoid rate limits
+        // but the backend `analyze_leads_batch` is already parallel.
+        // Let's use the batch command for speed.
+
+        const rawLeads = urls.map(url => ({
+            name: 'Unidentified Business', // AI will identify
+            address: 'Unknown',
+            city: city || 'Various',
+            entry_url: url,
+            google_maps_text: null
+        }));
 
         try {
-            const result = await invoke<EnrichedLead>('analyze_lead', {
-                name: businessName,
-                address: address || 'Unknown',
-                city: city || 'Unknown',
-                websiteUrl: websiteUrl,
+            const enrichedLeads = await invoke<EnrichedLead[]>('analyze_leads_batch', {
+                leads: rawLeads
             });
 
-            addLog(`✅ Successfully analyzed: ${result.name}`);
-            addLog(`📊 Price Segment: ${result.price_segment}`);
-            addLog(`🏪 Business Type: ${result.business_type}`);
-
-            if (result.phones.length > 0) {
-                addLog(`📞 Phones found: ${result.phones.join(', ')}`);
-            }
-            if (result.instagram_url) {
-                addLog(`📷 Instagram: ${result.instagram_url}`);
-            }
-
-            setResults(prev => [result, ...prev]);
+            const successCount = enrichedLeads.filter(l => !l.ai_failed).length;
+            addLog(`✅ Batch complete. Successfully enriched ${successCount}/${urls.length} leads.`);
+            setResults(prev => [...enrichedLeads, ...prev]);
         } catch (err) {
-            addLog(`❌ Error: ${String(err)}`);
+            addLog(`❌ Batch error: ${String(err)}`);
+        } finally {
+            setIsAnalyzing(false);
+        }
+    };
+
+    const handleDiscovery = async () => {
+        if (!discoveryUrl) return;
+        setIsAnalyzing(true);
+        addLog(`🔍 Extracting links from: ${discoveryUrl.substring(0, 50)}...`);
+
+        try {
+            const links = await invoke<string[]>('extract_links', { url: discoveryUrl });
+            addLog(`✨ Found ${links.length} potential business links.`);
+            if (links.length > 0) {
+                setBulkUrls(prev => prev + (prev ? '\n' : '') + links.join('\n'));
+                addLog(`📝 Added ${links.length} links to the Bulk Import list. Switching tabs...`);
+                setTimeout(() => setActiveTab('bulk'), 1500);
+            }
+        } catch (err) {
+            addLog(`❌ Discovery error: ${String(err)}`);
         } finally {
             setIsAnalyzing(false);
         }
@@ -61,71 +80,99 @@ export function MiningPanel() {
 
     return (
         <div className="p-6">
-            <h1 className="text-2xl font-bold text-white mb-6">Lead Mining</h1>
+            <div className="flex justify-between items-center mb-6">
+                <h1 className="text-2xl font-bold text-white">Lead Mining</h1>
+                <div className="flex gap-2 bg-neu-dark p-1 rounded-xl">
+                    <button
+                        onClick={() => setActiveTab('bulk')}
+                        className={`px-4 py-1.5 rounded-lg text-sm transition-all ${activeTab === 'bulk' ? 'bg-neu-light text-accent shadow-glow' : 'text-gray-500'}`}
+                    >
+                        Bulk Import
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('discovery')}
+                        className={`px-4 py-1.5 rounded-lg text-sm transition-all ${activeTab === 'discovery' ? 'bg-neu-light text-accent shadow-glow' : 'text-gray-500'}`}
+                    >
+                        Discovery
+                    </button>
+                </div>
+            </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Input Panel */}
                 <div className="neu-card">
-                    <h2 className="text-lg font-semibold text-white mb-4">Manual Lead Analysis</h2>
-                    <p className="text-sm text-gray-400 mb-4">
-                        Enter a business website to analyze with AI
-                    </p>
+                    {activeTab === 'bulk' ? (
+                        <>
+                            <h2 className="text-lg font-semibold text-white mb-2">Bulk Enrichment</h2>
+                            <p className="text-sm text-gray-400 mb-4">
+                                Paste a list of URLs (one per line). AI will discover names, contacts, and vibes.
+                            </p>
 
-                    <div className="space-y-4">
-                        <div>
-                            <label className="block text-sm text-gray-400 mb-1">Business Name *</label>
-                            <input
-                                type="text"
-                                value={businessName}
-                                onChange={(e) => setBusinessName(e.target.value)}
-                                placeholder="e.g., Shoe Paradise"
-                                className="neu-input"
-                            />
-                        </div>
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-sm text-gray-400 mb-1">Target City (Optional)</label>
+                                    <input
+                                        type="text"
+                                        value={city}
+                                        onChange={(e) => setCity(e.target.value)}
+                                        placeholder="e.g., Kyiv"
+                                        className="neu-input"
+                                    />
+                                </div>
 
-                        <div>
-                            <label className="block text-sm text-gray-400 mb-1">Website URL *</label>
-                            <input
-                                type="url"
-                                value={websiteUrl}
-                                onChange={(e) => setWebsiteUrl(e.target.value)}
-                                placeholder="https://example.com"
-                                className="neu-input"
-                            />
-                        </div>
+                                <div>
+                                    <label className="block text-sm text-gray-400 mb-1">URLs List</label>
+                                    <textarea
+                                        value={bulkUrls}
+                                        onChange={(e) => setBulkUrls(e.target.value)}
+                                        placeholder="https://example1.com&#10;https://example2.com&#10;..."
+                                        className="neu-input h-64 font-mono text-xs resize-none"
+                                    />
+                                </div>
 
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-sm text-gray-400 mb-1">City</label>
-                                <input
-                                    type="text"
-                                    value={city}
-                                    onChange={(e) => setCity(e.target.value)}
-                                    placeholder="Kyiv"
-                                    className="neu-input"
-                                />
+                                <button
+                                    onClick={processBulk}
+                                    disabled={isAnalyzing}
+                                    className={`w-full neu-btn-accent py-3 font-semibold ${isAnalyzing ? 'opacity-50 cursor-not-allowed' : ''
+                                        }`}
+                                >
+                                    {isAnalyzing ? `⏳ Processing Batches...` : `🚀 Analyze All ${bulkUrls.split('\n').filter(u => u.trim()).length} Leads`}
+                                </button>
                             </div>
-                            <div>
-                                <label className="block text-sm text-gray-400 mb-1">Address</label>
-                                <input
-                                    type="text"
-                                    value={address}
-                                    onChange={(e) => setAddress(e.target.value)}
-                                    placeholder="Optional"
-                                    className="neu-input"
-                                />
+                        </>
+                    ) : (
+                        <>
+                            <h2 className="text-lg font-semibold text-white mb-2">Automated Discovery</h2>
+                            <p className="text-sm text-gray-400 mb-4">
+                                Enter a Google Maps/Search URL. We will extract all business links for you.
+                            </p>
+                            <div className="neu-inset bg-amber-900/10 border border-amber-500/20 p-4 mb-4">
+                                <p className="text-xs text-amber-300">
+                                    💡 <strong>Tip:</strong> Search on Google, copy the URL of the results page, and paste it below.
+                                    LeadMiner will "click" through and find the actual business websites.
+                                </p>
                             </div>
-                        </div>
 
-                        <button
-                            onClick={analyzeUrl}
-                            disabled={isAnalyzing}
-                            className={`w-full neu-btn-accent py-3 font-semibold ${isAnalyzing ? 'opacity-50 cursor-not-allowed' : ''
-                                }`}
-                        >
-                            {isAnalyzing ? '⏳ Analyzing...' : '🔍 Analyze with AI'}
-                        </button>
-                    </div>
+                            <div className="space-y-4">
+                                <div className="space-y-4">
+                                    <input
+                                        type="text"
+                                        value={discoveryUrl}
+                                        onChange={(e) => setDiscoveryUrl(e.target.value)}
+                                        placeholder="Paste Google Search / Maps URL here..."
+                                        className="neu-input"
+                                    />
+                                    <button
+                                        onClick={handleDiscovery}
+                                        disabled={isAnalyzing || !discoveryUrl}
+                                        className={`w-full neu-btn py-3 text-accent font-semibold ${isAnalyzing ? 'opacity-50' : ''}`}
+                                    >
+                                        {isAnalyzing ? '⏳ Extracting...' : '🔍 Extract Links from Page'}
+                                    </button>
+                                </div>
+                            </div>
+                        </>
+                    )}
                 </div>
 
                 {/* Log Panel */}

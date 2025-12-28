@@ -10,8 +10,9 @@ export function Dashboard() {
     const [leads, setLeads] = useState<EnrichedLead[]>([]);
     const [filteredLeads, setFilteredLeads] = useState<EnrichedLead[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
-    const [priceFilter, setPriceFilter] = useState<string>('all');
-    const [loading, setLoading] = useState(true);
+    const [priceFilter, setPriceFilter] = useState('All');
+    const [statusFilter, setStatusFilter] = useState('All');
+    const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
     // Fetch leads on mount
@@ -29,21 +30,25 @@ export function Dashboard() {
             result = result.filter(l =>
                 l.name.toLowerCase().includes(q) ||
                 l.city.toLowerCase().includes(q) ||
-                l.address.toLowerCase().includes(q) ||
-                l.vibe_description.toLowerCase().includes(q)
+                l.business_type.toLowerCase().includes(q)
             );
         }
 
         // Price filter
-        if (priceFilter !== 'all') {
-            result = result.filter(l => l.price_segment.toLowerCase() === priceFilter);
+        if (priceFilter !== 'All') {
+            result = result.filter(l => l.price_segment === priceFilter);
+        }
+
+        // Status filter
+        if (statusFilter !== 'All') {
+            result = result.filter(l => l.status === statusFilter);
         }
 
         setFilteredLeads(result);
-    }, [leads, searchQuery, priceFilter]);
+    }, [leads, searchQuery, priceFilter, statusFilter]);
 
     const fetchLeads = async () => {
-        setLoading(true);
+        setIsLoading(true);
         try {
             const data = await invoke<EnrichedLead[]>('get_leads');
             setLeads(data);
@@ -51,7 +56,7 @@ export function Dashboard() {
         } catch (err) {
             setError(String(err));
         } finally {
-            setLoading(false);
+            setIsLoading(false);
         }
     };
 
@@ -110,11 +115,26 @@ export function Dashboard() {
                     onChange={(e) => setPriceFilter(e.target.value)}
                     className="neu-input w-40"
                 >
-                    <option value="all">All Prices</option>
-                    <option value="low">Low</option>
-                    <option value="mid">Mid</option>
-                    <option value="premium">Premium</option>
-                    <option value="luxury">Luxury</option>
+                    <option value="All">All Prices</option>
+                    <option value="Low">Low</option>
+                    <option value="Mid">Mid</option>
+                    <option value="Premium">Premium</option>
+                    <option value="Luxury">Luxury</option>
+                </select>
+
+                {/* Status Filter */}
+                <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="neu-input w-40"
+                >
+                    <option value="All">All Statuses</option>
+                    <option value="New">🏷️ New</option>
+                    <option value="Cold Call">📞 Cold Call</option>
+                    <option value="Contacted">💬 Contacted</option>
+                    <option value="Interested">⭐ Interested</option>
+                    <option value="Not Interested">🚫 Not Interested</option>
+                    <option value="Sold">💰 Sold</option>
                 </select>
             </div>
 
@@ -126,7 +146,7 @@ export function Dashboard() {
             )}
 
             {/* Loading */}
-            {loading ? (
+            {isLoading ? (
                 <div className="flex justify-center items-center h-64">
                     <div className="text-cyan-400 animate-pulse">Loading leads...</div>
                 </div>
@@ -145,6 +165,9 @@ export function Dashboard() {
                             key={lead.id}
                             lead={lead}
                             onDelete={handleDelete}
+                            onUpdate={(updatedLead) => {
+                                setLeads(prev => prev.map(l => l.id === updatedLead.id ? updatedLead : l));
+                            }}
                         />
                     ))}
                 </div>
