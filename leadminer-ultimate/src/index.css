@@ -1,0 +1,231 @@
+@import "tailwindcss";
+
+@theme {
+  --color-neu-bg: #1a1a2e;
+  --color-neu-surface: #16213e;
+  --color-neu-light: #0f3460;
+  --color-neu-dark: #0a0a15;
+  --color-accent: #00d4ff;
+  --color-accent-hover: #00b8e0;
+
+  --color-price-low: #22c55e;
+  --color-price-mid: #3b82f6;
+  --color-price-premium: #f59e0b;
+  --color-price-luxury: #a855f7;
+
+  --shadow-neu-inset: inset 5px 5px 10px #0a0a15, inset -5px -5px 10px #2a2a4e;
+  --shadow-neu-raised: 5px 5px 15px #0a0a15, -5px -5px 15px #2a2a4e;
+  --shadow-neu-pressed: inset 3px 3px 6px #0a0a15, inset -3px -3px 6px #2a2a4e;
+  --shadow-glow: 0 0 20px rgba(0, 212, 255, 0.3);
+}
+
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    color: #e0e0e0;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  color: #e0e0e0;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Neumorphism Component Classes */
+@layer components {
+
+  /* Card with raised effect */
+  .neu-card {
+    @apply rounded-2xl p-6;
+    background: var(--neu-surface);
+    box-shadow:
+      8px 8px 20px var(--neu-dark),
+      -8px -8px 20px rgba(42, 42, 78, 0.5);
+  }
+
+  /* Inset container */
+  .neu-inset {
+    @apply rounded-xl p-4;
+    background: var(--neu-surface);
+    box-shadow:
+      inset 5px 5px 10px var(--neu-dark),
+      inset -5px -5px 10px rgba(42, 42, 78, 0.5);
+  }
+
+  /* Primary button */
+  .neu-btn {
+    @apply px-6 py-3 rounded-xl font-semibold transition-all duration-200;
+    background: linear-gradient(145deg, #1d1d3a, #14142e);
+    box-shadow:
+      5px 5px 15px var(--neu-dark),
+      -5px -5px 15px rgba(42, 42, 78, 0.5);
+    color: var(--accent);
+  }
+
+  .neu-btn:hover {
+    box-shadow:
+      2px 2px 8px var(--neu-dark),
+      -2px -2px 8px rgba(42, 42, 78, 0.5);
+    transform: translateY(1px);
+  }
+
+  .neu-btn:active {
+    box-shadow:
+      inset 3px 3px 6px var(--neu-dark),
+      inset -3px -3px 6px rgba(42, 42, 78, 0.5);
+  }
+
+  /* Accent button with glow */
+  .neu-btn-accent {
+    @apply px-6 py-3 rounded-xl font-semibold transition-all duration-200;
+    background: linear-gradient(145deg, #00d4ff, #00b8e0);
+    color: #0a0a15;
+    box-shadow:
+      0 0 20px rgba(0, 212, 255, 0.3),
+      5px 5px 15px var(--neu-dark);
+  }
+
+  .neu-btn-accent:hover {
+    box-shadow:
+      0 0 30px rgba(0, 212, 255, 0.5),
+      5px 5px 15px var(--neu-dark);
+    transform: translateY(-1px);
+  }
+
+  /* Input field */
+  .neu-input {
+    @apply w-full px-4 py-3 rounded-xl transition-all duration-200 outline-none;
+    background: var(--neu-surface);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow:
+      inset 3px 3px 6px var(--neu-dark),
+      inset -3px -3px 6px rgba(42, 42, 78, 0.5);
+    color: #e0e0e0;
+  }
+
+  .neu-input:focus {
+    border-color: var(--accent);
+    box-shadow:
+      inset 3px 3px 6px var(--neu-dark),
+      inset -3px -3px 6px rgba(42, 42, 78, 0.5),
+      0 0 10px rgba(0, 212, 255, 0.2);
+  }
+
+  .neu-input::placeholder {
+    color: #666;
+  }
+
+  /* Toggle switch */
+  .neu-toggle {
+    @apply relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200;
+    background: var(--neu-surface);
+    box-shadow:
+      inset 2px 2px 4px var(--neu-dark),
+      inset -2px -2px 4px rgba(42, 42, 78, 0.5);
+  }
+
+  .neu-toggle-active {
+    background: linear-gradient(145deg, #00d4ff, #00b8e0);
+  }
+
+  .neu-toggle-knob {
+    @apply inline-block h-5 w-5 rounded-full transition-transform duration-200;
+    background: linear-gradient(145deg, #fff, #e0e0e0);
+    box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+  }
+
+  /* Price segment badges */
+  .badge-low {
+    @apply px-3 py-1 rounded-full text-xs font-semibold;
+    background: linear-gradient(145deg, #22c55e, #16a34a);
+    color: white;
+    box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);
+  }
+
+  .badge-mid {
+    @apply px-3 py-1 rounded-full text-xs font-semibold;
+    background: linear-gradient(145deg, #3b82f6, #2563eb);
+    color: white;
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
+  }
+
+  .badge-premium {
+    @apply px-3 py-1 rounded-full text-xs font-semibold;
+    background: linear-gradient(145deg, #f59e0b, #d97706);
+    color: white;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
+  }
+
+  .badge-luxury {
+    @apply px-3 py-1 rounded-full text-xs font-semibold;
+    background: linear-gradient(145deg, #a855f7, #9333ea);
+    color: white;
+    box-shadow: 0 0 10px rgba(168, 85, 247, 0.3);
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--neu-dark);
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--neu-light);
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+  }
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out forwards;
+}
+
+/* Custom focus styles */
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
